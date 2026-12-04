@@ -1,0 +1,12 @@
+config powermon 'main'
+	option enabled '1'
+	# seconds between two reads of "ubus call mcu status" (the MCU refreshes about every 15 s)
+	option poll_seconds '5'
+	# battery percentage below which one "low battery" notification is sent (while on battery)
+	option low_battery '20'
+	# channels, used for every event
+	option sms '1'
+	option email '1'
+	# own recipients: when a list is missing, the glforward one is used
+	#list phone_numbers '+39123456789'
+	#list emails 'me@example.com'

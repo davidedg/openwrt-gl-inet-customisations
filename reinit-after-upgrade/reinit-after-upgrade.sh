@@ -107,12 +107,24 @@ setup_triggerhappy() {
   /etc/init.d/triggerhappy restart
 }
 
+setup_powermon() {
+  src=/etc/config/powermon.init
+  dst=/etc/init.d/powermon
+  [ -f "$src" ] || { log "$src not found"; return 1; }
+  if ! cmp -s "$src" "$dst"; then
+    cp -f "$src" "$dst" && chmod +x "$dst" || return 1
+    /etc/init.d/powermon enable
+    /etc/init.d/powermon restart
+  fi
+}
+
 # Remote access first: if anything else fails, the device is still reachable.
 setup_sshtunnel        || err "sshtunnel"
 ensure_installed htop mc || err "htop/mc"
 setup_f2fs             || err "f2fs"
 setup_smsforward       || err "sms forward"
 setup_triggerhappy     || err "triggerhappy"
+setup_powermon         || err "powermon"
 
 if [ "$ERRORS" -eq 0 ]; then
   touch "$MARKER"
