@@ -63,7 +63,7 @@ To disable SMS: `uci set powermon.main.sms=0 && uci commit powermon && reload_co
 
 E-mails go through `ssmtp`, using the SMTP account of `/etc/ssmtp/ssmtp.conf`. Configure that account
 in the e-mail section of the GUI "SMS Forwarding" settings (SMTP server, port, user, password).
-The sender address is the `AuthUser` of that file. Failed sends are retried 3 times, one minute apart.
+The sender address is the `AuthUser` of that file. Each e-mail is tried up to 10 times, one minute apart: at boot powermon can start before the Internet connection is up.
 
 Check the account:
 

@@ -9,7 +9,7 @@
 # Sourced by powermon.sh; can also be run directly for testing:
 #   /etc/config/powermon-notify.sh "sms email" "Test" "Hello"
 
-EMAIL_TRIES=3
+EMAIL_TRIES=10
 EMAIL_RETRY_SECONDS=60
 
 pn_log() { logger -t powermon "$*"; }
