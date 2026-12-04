@@ -26,8 +26,50 @@ Every change is notified, short outages included. Nothing is written to flash.
 - `list phone_numbers`, `list emails`: recipients; when a list is missing the one of the GUI
   "SMS Forwarding" settings (`glforward`) is used. The `glforward` enable switches are ignored.
 
-E-mails go through `ssmtp` (configured by the GUI e-mail forwarding, sender taken from `AuthUser`
-in `/etc/ssmtp/ssmtp.conf`), 3 tries one minute apart. SMS go through `sendsms` (queued by smstools).
+### Recipients
+
+Recipients are read at every notification: no restart is needed after changing them.
+
+**Option A: own lists.** These are used by powermon only, and don't change the SMS forwarding:
+
+    uci add_list powermon.main.phone_numbers='+39XXXXXXXXXX'
+    uci add_list powermon.main.emails='me@example.com'
+    uci commit powermon
+
+Remove one with `uci del_list powermon.main.phone_numbers='+39XXXXXXXXXX'`, or all of them with
+`uci delete powermon.main.phone_numbers` (then `uci commit powermon`).
+
+**Option B: the GUI "SMS Forwarding" lists.** Enter the phone numbers and e-mail addresses there.
+powermon uses them when its own list of the same kind is missing, even with forwarding disabled
+(`glforward.phone.enable` / `glforward.email.enable` are ignored).
+
+Check what is configured:
+
+    uci -q show powermon; uci -q show glforward
+
+### SMS
+
+SMS go through the stock `sendsms`, which queues them for smstools (`/etc/spool/sms/outgoing/`).
+They need a SIM able to send SMS.
+
+- Write numbers in international format (`+39...`): numbers without `+` are sent as `National`.
+- Numbers matching the router's own SIM number, and too short ones (as in the stock `/etc/forward`), are skipped.
+- `sms queued` in the log only means queued: delivery problems show up in `/etc/spool/sms/failed/`
+  and in `logread -e smsd`.
+
+To disable SMS: `uci set powermon.main.sms=0 && uci commit powermon && reload_config`.
+
+### E-mail
+
+E-mails go through `ssmtp`, using the SMTP account of `/etc/ssmtp/ssmtp.conf`. Configure that account
+in the e-mail section of the GUI "SMS Forwarding" settings (SMTP server, port, user, password).
+The sender address is the `AuthUser` of that file. Failed sends are retried 3 times, one minute apart.
+
+Check the account:
+
+    grep -E '^(mailhub|AuthUser|UseTLS|UseSTARTTLS)' /etc/ssmtp/ssmtp.conf
+
+To disable e-mail: `uci set powermon.main.email=0 && uci commit powermon && reload_config`.
 
 ## Installation
 
@@ -48,9 +90,13 @@ reinstalls `/etc/init.d/powermon` from `/etc/config/powermon.init`.
 
 ## Testing
 
-Send a notification without waiting for an outage:
+Send a notification without waiting for an outage (one channel at a time, to tell them apart):
 
-    /etc/config/powermon-notify.sh "sms email" "Test" "powermon test"
+    /etc/config/powermon-notify.sh sms "Test" "powermon sms test"
+    /etc/config/powermon-notify.sh email "Test" "powermon e-mail test"
+
+`sms: no recipients` / `email: no recipients` in the log means that neither the powermon list nor
+the "SMS Forwarding" one has any entry (see [Recipients](#recipients)).
 
 Log:
 
